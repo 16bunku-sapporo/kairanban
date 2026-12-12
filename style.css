@@ -366,6 +366,7 @@ body.is-locked { overflow: hidden; }
 .viewer__body { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 10px 8px 24px; }
 .viewer__pages { max-width: 820px; margin: 0 auto; display: grid; gap: 10px; }
 .viewer__pages img { display: block; width: 100%; height: auto; background: #fff; }
+.viewer__wait { display: grid; place-items: center; min-height: 180px; padding: 16px; border: 2px dashed rgba(255, 255, 255, .6); border-radius: 8px; color: #fff; text-align: center; }
 .viewer__status, .viewer__foot { margin: 12px 0 0; text-align: center; color: #fff; }
 .viewer__status:empty { display: none; }
 .viewer__foot a { display: inline-block; padding: 10px 14px; color: #fff; }
