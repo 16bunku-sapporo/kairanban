@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>鉄東16分区 回覧板</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="board">
+    <div class="board__clip" aria-hidden="true"></div>
+    <h1 class="board__title">鉄東16分区 回覧板</h1>
+    <p class="board__lead">町内のお知らせと予定</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="画面の切り替え">
+    <button type="button" class="tabs__btn" role="tab" data-tab="new" aria-selected="true">新着</button>
+    <button type="button" class="tabs__btn" role="tab" data-tab="cal" aria-selected="false">カレンダー</button>
+    <button type="button" class="tabs__btn" role="tab" data-tab="past" aria-selected="false">過去</button>
+  </nav>
+
+  <div id="filter" class="filter" aria-label="タグで絞り込む"></div>
+
+  <main class="paper">
+    <p id="sample-note" class="note" hidden>これはサンプル表示です（データベースにはまだつながっていません）。</p>
+    <p id="status" class="status">読み込み中…</p>
+
+    <section id="view-new" class="view" role="tabpanel" aria-label="新着のお知らせ"></section>
+    <section id="view-cal" class="view" role="tabpanel" aria-label="カレンダー" hidden></section>
+    <section id="view-past" class="view" role="tabpanel" aria-label="過去のお知らせ" hidden></section>
+  </main>
+
+  <div id="detail" class="modal" hidden>
+    <div class="modal__box" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <div class="modal__head">
+        <h2 id="detail-title" class="modal__title"></h2>
+        <button type="button" id="detail-close" class="modal__x" aria-label="閉じる">×</button>
+      </div>
+      <div id="detail-body" class="modal__body"></div>
+    </div>
+  </div>
+
+  <div id="viewer" class="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" hidden>
+    <div class="viewer__head">
+      <h2 id="viewer-title" class="viewer__title"></h2>
+      <button type="button" id="viewer-close" class="modal__x" aria-label="閉じる">×</button>
+    </div>
+    <div id="viewer-body" class="viewer__body">
+      <div id="viewer-pages" class="viewer__pages"></div>
+      <p id="viewer-status" class="viewer__status" role="status"></p>
+      <p class="viewer__foot"><a id="viewer-link" target="_blank" rel="noopener">Googleドライブで開く</a></p>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
