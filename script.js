@@ -8,7 +8,7 @@
   'use strict';
 
   // データの窓口（閲覧サイトのGAS）。公開される情報で、秘密ではない
-  var API = 'https://script.google.com/macros/s/AKfycbwDUN4kq2L7ohQUOTaGhvfmqw8KfTF5d5YuFNREUQa8mhSXbzSGwVfImkVXS-cT9x2Ggg/exec';
+  var API = 'https://script.google.com/macros/s/AKfycbxikrtDdtXl5HDKu5dAtc7DJVxENopapxpJRI677doffcAJWO9_pXf-aBXtWzpngeKygQ/exec';
 
   var WEEK = ['日', '月', '火', '水', '木', '金', '土'];
   var MAX_FILTER_BUTTONS = 5; // 「すべて」を含めてこの数を超えたら選択リストにする
