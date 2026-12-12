@@ -487,10 +487,22 @@
 
   /** まだ出ていないページの場所に「2枚目を読み込み中…」の枠を置く。枚数が分かった時点で呼ぶ */
   function setWaitingPages(pages, total) {
-    removeWaitingPages(pages);
-    for (var i = Math.max(pages.children.length, 1) + 1; i <= total; i++) {
-      pages.appendChild(el('div', 'viewer__wait', i + '枚目を読み込み中…（全' + total + '枚）'));
+    for (var i = 2; i <= total; i++) {
+      if (!shownPage(pages, i)) putPage(pages, i, el('div', 'viewer__wait', i + '枚目を読み込み中…（全' + total + '枚）'));
     }
+  }
+
+  function shownPage(pages, pageNo) {
+    return pages.querySelector('[data-page="' + pageNo + '"]');
+  }
+
+  /** ページの順番どおりの場所に置く。同じページの枠や粗い画像があれば差し替える */
+  function putPage(pages, pageNo, node) {
+    node.setAttribute('data-page', pageNo);
+    var old = shownPage(pages, pageNo);
+    if (old) { pages.replaceChild(node, old); return; }
+    var next = [].filter.call(pages.children, function (c) { return Number(c.getAttribute('data-page')) > pageNo; })[0];
+    pages.insertBefore(node, next || null);
   }
 
   function removeWaitingPages(pages) {
@@ -513,18 +525,25 @@
     popupOpened(hidePdf);
 
     // まず、Googleが作る1ページ目の画像をすぐに出す。全ページの用意ができたら差し替える
-    var first = el('img');
-    first.alt = n.title + '（1ページ目）';
+    var first = pageImage(n, 1);
     first.onload = function () {
-      if (no !== pdfOpenNo || pages.querySelector('img')) return;
-      pages.insertBefore(first, pages.firstChild);
+      if (no !== pdfOpenNo || shownPage(pages, 1)) return;
+      putPage(pages, 1, first);
       if (n.pages) status.textContent = ''; // 残りのページは枠で分かる
     };
-    first.src = 'https://lh3.googleusercontent.com/d/' + n.fileId + '=w' + PAGE_WIDTH;
+    first.src = driveImageUrl(n.fileId);
     if (n.pages) setWaitingPages(pages, n.pages);
 
-    Promise.all([fetchPdf(n.id), import(PDFJS + 'legacy/build/pdf.min.mjs')])
-      .then(function (r) { if (no === pdfOpenNo) return drawPdf(r[0], r[1], no, n, pages, status); })
+    // ページごとの画像が用意してあれば、それを出す。まだないときや失敗したときは、PDFを読んで画像にする
+    var ready = n.pageImages && n.pageImages.length
+      ? showPageImages(n, no, pages).catch(function (err) {
+        if (no !== pdfOpenNo) return;
+        console.error(err);
+        return drawWholePdf(n, no, pages, status);
+      })
+      : drawWholePdf(n, no, pages, status);
+
+    ready
       .then(function () { if (no === pdfOpenNo) status.textContent = ''; })
       .catch(function (err) {
         if (no !== pdfOpenNo) return;
@@ -534,6 +553,36 @@
           ? '読み込めなかったページがあります。すべてのページは、下の「Googleドライブで開く」から見られます。'
           : '読み込めませんでした。下の「Googleドライブで開く」から見てください。';
       });
+  }
+
+  function driveImageUrl(fileId) {
+    return 'https://lh3.googleusercontent.com/d/' + fileId + '=w' + PAGE_WIDTH + '-rj'; // -rj は軽いJPEGで受け取る指定
+  }
+
+  function pageImage(n, pageNo) {
+    var img = el('img');
+    img.alt = n.title + '（' + pageNo + 'ページ目）';
+    return img;
+  }
+
+  /** 用意してある画像を、全ページ同時に読み、読めたものから出す */
+  function showPageImages(n, no, pages) {
+    return Promise.all(n.pageImages.map(function (id, i) {
+      return new Promise(function (resolve, reject) {
+        var img = pageImage(n, i + 1);
+        img.onload = function () {
+          if (no === pdfOpenNo) putPage(pages, i + 1, img);
+          resolve();
+        };
+        img.onerror = function () { reject(new Error((i + 1) + 'ページ目の画像を読めませんでした')); };
+        img.src = driveImageUrl(id);
+      });
+    }));
+  }
+
+  function drawWholePdf(n, no, pages, status) {
+    return Promise.all([fetchPdf(n.id), import(PDFJS + 'legacy/build/pdf.min.mjs')])
+      .then(function (r) { if (no === pdfOpenNo) return drawPdf(r[0], r[1], no, n, pages, status); });
   }
 
   function fetchPdf(noticeId) {
@@ -568,10 +617,13 @@
       }).then(function (img) {
         if (no !== pdfOpenNo) { URL.revokeObjectURL(img.src); return null; }
         pdfImageUrls.push(img.src);
-        // 先に出した1ページ目の画像や、読み込み中の枠と差し替える
-        if (pages.children[i - 1]) pages.replaceChild(img, pages.children[i - 1]);
-        else pages.appendChild(img);
-        if (i === 1) { n.pages = doc.numPages; setWaitingPages(pages, doc.numPages); status.textContent = ''; }
+        putPage(pages, i, img);
+        if (i === 1) {
+          if (n.pages !== doc.numPages) removeWaitingPages(pages);
+          n.pages = doc.numPages;
+          setWaitingPages(pages, n.pages);
+          status.textContent = '';
+        }
         return drawFrom(doc, i + 1);
       });
     }
